@@ -6,6 +6,7 @@ from src.data_preprocessing import load_customer_data
 from src.prediction import load_model, predict_churn
 from src.analytics import calculate_churn_rate, churn_by_segment, churn_by_region
 
+
 # Page settings
 st.set_page_config(
     page_title="AI Customer Retention Platform",
@@ -17,7 +18,10 @@ st.title("📊 AI-Powered Customer Intelligence and Retention Platform")
 st.write("Analyze customer churn risk and identify retention opportunities.")
 
 
+# --------------------------------------------------
 # Load trained model
+# --------------------------------------------------
+
 @st.cache_resource
 def get_model():
     return load_model("models/churn_model.pkl")
@@ -26,7 +30,10 @@ def get_model():
 model = get_model()
 
 
+# --------------------------------------------------
 # Load customer data
+# --------------------------------------------------
+
 @st.cache_data
 def load_data():
     return load_customer_data("data/customer_data.xlsx")
@@ -35,7 +42,41 @@ def load_data():
 df = load_data()
 
 
+# --------------------------------------------------
+# Risk factor analysis
+# --------------------------------------------------
+
+def get_risk_factors(customer):
+    factors = []
+
+    if customer["Satisfaction_Score"] <= 2:
+        factors.append("Low satisfaction score")
+
+    if customer["Days_Since_Last_Purchase"] >= 60:
+        factors.append("Long time since last purchase")
+
+    if customer["Payment_Failures_90D"] >= 2:
+        factors.append("Multiple payment failures")
+
+    if customer["Support_Tickets_90D"] >= 4:
+        factors.append("High number of support tickets")
+
+    if customer["App_Logins_30D"] <= 5:
+        factors.append("Low app engagement")
+
+    if customer["Transactions_90D"] <= 2:
+        factors.append("Low transaction activity")
+
+    if customer["Avg_Response_Hours"] >= 20:
+        factors.append("High support response time")
+
+    return factors
+
+
+# --------------------------------------------------
 # Sidebar
+# --------------------------------------------------
+
 st.sidebar.header("Navigation")
 
 page = st.sidebar.radio(
@@ -49,14 +90,13 @@ page = st.sidebar.radio(
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # Dashboard
-# --------------------------------------------------
+# ==================================================
 
 if page == "Dashboard":
 
     st.header("Customer Retention Dashboard")
-
 
     total_customers = len(df)
     churned_customers = (df["Churned"] == "Yes").sum()
@@ -85,9 +125,9 @@ if page == "Dashboard":
     )
 
 
-# --------------------------------------------------
+# ==================================================
 # Customer Prediction
-# --------------------------------------------------
+# ==================================================
 
 elif page == "Customer Prediction":
 
@@ -182,6 +222,10 @@ elif page == "Customer Prediction":
         value=0
     )
 
+    # --------------------------------------------------
+    # Prediction
+    # --------------------------------------------------
+
     if st.button("Predict Churn Risk"):
 
         input_data = pd.DataFrame({
@@ -202,15 +246,67 @@ elif page == "Customer Prediction":
 
         prediction = model.predict(input_data)[0]
 
+        # --------------------------------------------------
+        # Customer Risk Profile
+        # --------------------------------------------------
+
+        st.subheader("Customer Risk Profile")
+
         if prediction == 1:
-            st.error("⚠️ High Churn Risk — Customer may churn.")
+
+            st.error(
+                "⚠️ High Churn Risk — Customer may churn."
+            )
+
+            risk_factors = get_risk_factors(input_data.iloc[0])
+
+            if risk_factors:
+
+                st.write("**Possible Risk Factors:**")
+
+                for factor in risk_factors:
+                    st.write(f"• {factor}")
+
+            else:
+
+                st.write(
+                    "No major risk factors identified from the entered information."
+                )
+
+            # --------------------------------------------------
+            # Retention Recommendation
+            # --------------------------------------------------
+
+            st.write("**Suggested Retention Action:**")
+
+            st.info(
+                "Contact the customer, understand their concern, and provide "
+                "a targeted retention offer or support."
+            )
+
         else:
-            st.success("✅ Low Churn Risk — Customer is less likely to churn.")
+
+            st.success(
+                "✅ Low Churn Risk — Customer is less likely to churn."
+            )
+
+            st.write("**Customer Status:**")
+
+            st.write(
+                "The customer is currently classified as low churn risk "
+                "based on the model prediction."
+            )
+
+            st.write("**Suggested Action:**")
+
+            st.info(
+                "Continue regular engagement and monitor future customer activity."
+            )
 
 
-# --------------------------------------------------
+# ==================================================
 # Customer Analysis
-# --------------------------------------------------
+# ==================================================
 
 elif page == "Customer Analysis":
 
@@ -232,9 +328,9 @@ elif page == "Customer Analysis":
     st.bar_chart(churn_count)
 
 
-# --------------------------------------------------
+# ==================================================
 # Model Performance
-# --------------------------------------------------
+# ==================================================
 
 elif page == "Model Performance":
 
